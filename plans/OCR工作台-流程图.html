@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCR 工作台 · 流程图</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; background:#f7f8fa; color:#1e293b; line-height:1.7; }
+  .wrap { max-width:900px; margin:0 auto; padding:38px 20px 70px; }
+  .brand { border-bottom:3px solid #2563eb; padding-bottom:12px; margin-bottom:28px; }
+  .brand h1 { font-size:23px; color:#1e3a5f; }
+  .brand .sub { font-size:13px; color:#64748b; margin-top:4px; }
+  h2 { font-size:19px; color:#1e3a5f; margin:30px 0 14px; padding-left:11px; border-left:5px solid #2563eb; }
+  .muted { color:#94a3b8; font-size:12.5px; }
+
+  /* 流程图 */
+  .flow { display:flex; flex-direction:column; align-items:center; gap:0; margin:18px 0; }
+  .node { border-radius:11px; padding:13px 22px; font-size:14px; text-align:center; max-width:420px; width:100%;
+    border:1.5px solid #dce3ec; background:#fff; box-shadow:0 1px 4px rgba(15,23,42,.05); }
+  .node.start { background:#eff6ff; border-color:#bfdbfe; color:#1e3a5f; font-weight:700; }
+  .node.process { background:#fff; color:#334155; }
+  .node.decision { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+  .node.core { background:#f0fdf4; border-color:#86efac; color:#166534; font-weight:700;
+    box-shadow:0 2px 10px rgba(34,197,94,.12); }
+  .node.out { background:#f5f3ff; border-color:#ddd6fe; color:#5b21b6; font-weight:600; }
+  .node.human { background:#fef2f2; border-color:#fecaca; color:#b91c1c; font-weight:600;
+    border-style:dashed; }
+  .node.error { background:#1e293b; border-color:#334155; color:#f87171; font-weight:600; }
+  .exit-row { display:flex; gap:12px; width:100%; justify-content:center; flex-wrap:wrap; margin:8px 0; }
+  .exit-row .e { flex:1; min-width:180px; max-width:250px; border:1.5px solid #fecaca; border-radius:11px;
+    padding:11px 14px; background:#fef2f2; font-size:12px; text-align:center; color:#b91c1c; }
+  .node .sub { font-size:11.5px; color:#94a3b8; margin-top:3px; font-weight:400; }
+  .arrow { width:2px; height:26px; background:#cbd5e1; position:relative; }
+  .arrow::after { content:""; position:absolute; bottom:-1px; left:50%; transform:translateX(-50%);
+    border:5px solid transparent; border-top:7px solid #cbd5e1; }
+  .arrow-label { font-size:11px; color:#94a3b8; margin:-4px 0; }
+
+  /* 分支 */
+  .branch { display:flex; gap:14px; width:100%; justify-content:center; flex-wrap:wrap; margin:4px 0; }
+  .branch .col { flex:1; min-width:210px; max-width:280px; display:flex; flex-direction:column; align-items:center; }
+  .branch .col .node { max-width:100%; }
+
+  /* 调度分组 */
+  .sched-row { display:flex; gap:11px; flex-wrap:wrap; width:100%; justify-content:center; margin:6px 0; }
+  .sched-row .g { flex:1; min-width:180px; max-width:230px; border:1.5px solid #bbf7d0; border-radius:11px;
+    padding:12px 14px; background:#f0fdf4; font-size:12.5px; text-align:center; }
+  .sched-row .g .t { font-weight:700; color:#166534; margin-bottom:4px; }
+  .sched-row .g .e { color:#15803d; font-size:12px; }
+
+  .legend { display:flex; gap:16px; flex-wrap:wrap; margin:16px 0; }
+  .legend .it { display:flex; align-items:center; gap:7px; font-size:12px; color:#64748b; }
+  .legend .sw { width:16px; height:16px; border-radius:5px; border:1.5px solid #dce3ec; }
+
+  .note { background:#f8fafc; border:1px solid #e5e9f0; border-radius:10px; padding:13px 16px;
+    font-size:13px; color:#64748b; margin:16px 0; }
+  .note b { color:#2563eb; }
+  .foot { text-align:center; color:#b6c2d2; font-size:11.5px; margin-top:40px; }
+
+  @media (max-width:760px) {
+    .wrap { padding:20px 12px 50px; }
+    .brand h1 { font-size:18px; }
+    h2 { font-size:16px; }
+    .node { font-size:12.5px; padding:11px 14px; }
+    .sched-row .g, .branch .col { min-width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>先测 XOR 智能工作台 · 流程图</h1>
+    <div class="sub">measure-first-xor-agent · 智能调度全链路 · 2026-12-02</div>
+  </div>
+
+  <h2>主流程 · 智能调度全链路</h2>
+  <div class="flow">
+    <div class="node start">用户输入<div class="sub">贴图 / 拖文件 / 自然语言（「这批识别成表格」）</div></div>
+    <div class="arrow"></div>
+
+    <div class="node process">意图理解<div class="sub">识别 / 字段抽取 / 批量 · 规则引擎为主 + LLM 兜底</div></div>
+    <div class="arrow"></div>
+
+    <div class="node process">图片分析<div class="sub">版面 / 分辨率 / 模糊度 → 智能分组（异构批量）</div></div>
+    <div class="arrow"></div>
+
+    <div class="node core">★ 调度决策（核心）<div class="sub">实测数据 × 图片特征 × 机器画像 → 每张图选最优引擎</div></div>
+    <div class="arrow"></div>
+    <div class="node human">◆ 检查点① · 大任务调度确认（<b>可选</b>：小任务旁路直过）</div>
+    <div class="arrow"></div>
+
+    <div class="sched-row">
+      <div class="g"><div class="t">📄 发票组</div><div class="e">→ PaddleOCR<br>实测字段最准</div></div>
+      <div class="g"><div class="t">📊 表格组</div><div class="e">→ PaddleOCR-VL<br>表格结构好</div></div>
+      <div class="g"><div class="t">⚠️ 模糊组</div><div class="e">→ GLM-OCR<br>难图稳</div></div>
+    </div>
+    <div class="arrow"></div>
+
+    <div class="node process">执行识别<div class="sub">按组各引擎并发跑</div></div>
+    <div class="arrow"></div>
+
+    <div class="node decision">质检（置信度 / 版面 / 字段校验）</div>
+    <div class="arrow"></div>
+  </div>
+
+  <!-- 质检分支 -->
+  <div class="branch">
+    <div class="col">
+      <div class="node core">✓ 通过</div>
+      <div class="arrow"></div>
+      <div class="node out">结果自动分类<div class="sub">发票 / 试卷 / 文稿 / 表格…</div></div>
+      <div class="arrow"></div>
+      <div class="node human">◆ 检查点③ · <b>仅分类不确定时</b>→人工定（确定则旁路）</div>
+      <div class="arrow"></div>
+      <div class="node out">结构化输出<div class="sub">文本 / Excel / 字段</div></div>
+    </div>
+    <div class="col">
+      <div class="node decision">✗ 不过</div>
+      <div class="arrow"></div>
+      <div class="node process">调度换引擎<div class="sub">按实测数据选备选引擎</div></div>
+      <div class="arrow"></div>
+      <div class="node process">重试（≤2 次）→ <b>重新质检</b>（回 QC）</div>
+      <div class="arrow"></div>
+      <div class="node human">◆ 检查点② · 低置信→人工核对（可写回修改）</div>
+      <div class="arrow"></div>
+      <div class="node process">人工修正 → 重新输出<br>仍不过 → 转人工终审</div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="arrow"></div>
+    <div class="node human">◆ 人工检查点④ · 交付终审（抽检）</div>
+    <div class="arrow"></div>
+    <div class="branch"><div class="col">
+      <div class="node out">放行 → 输出 + 调度报告</div>
+    </div><div class="col">
+      <div class="node human">打回 → 返工（重新调度/识别）</div>
+    </div></div>
+    <div class="arrow"></div>
+    <div class="node process">数据回流<div class="sub">调度结果 + 质检反馈 → 优化调度规则（越用越准）</div></div>
+  </div>
+
+  <h2>异常退出机制（graceful failure）</h2>
+  <div class="exit-row">
+    <div class="e"><b>引擎崩溃</b><br>标异常→切备用+<b>熔断禁用</b><br>不再调度该引擎</div>
+    <div class="e"><b>单图超时</b><br>超时跳过<br>其余继续</div>
+    <div class="e"><b>全引擎失败</b><br>异常退出<br>失败报告+转人工</div>
+    <div class="e"><b>资源不足</b><br>降级/暂停<br>已完成部分保留</div>
+    <div class="e"><b>用户中断</b><br>保存已完成<br>中断记录</div>
+  </div>
+  <div class="note"><b>底线</b>：任何异常都不丢已完成结果、不出假成功——异常显式标记 + 出报告，不静默吞掉。<b>引擎熔断</b>：崩溃引擎全局禁用（health 状态），不再调度，避免每张重试浪费。</div>
+
+  <div class="legend">
+    <div class="it"><div class="sw" style="background:#eff6ff;border-color:#bfdbfe"></div>起止</div>
+    <div class="it"><div class="sw" style="background:#fff"></div>处理</div>
+    <div class="it"><div class="sw" style="background:#fffbeb;border-color:#fde68a"></div>判断</div>
+    <div class="it"><div class="sw" style="background:#f0fdf4;border-color:#86efac"></div>核心（智能调度）</div>
+    <div class="it"><div class="sw" style="background:#f5f3ff;border-color:#ddd6fe"></div>输出</div>
+    <div class="it"><div class="sw" style="background:#fef2f2;border-color:#fecaca;border-style:dashed"></div>人工检查点</div>
+    <div class="it"><div class="sw" style="background:#1e293b"></div>异常退出</div>
+  </div>
+
+  <h2>双模式流程</h2>
+  <div class="flow">
+    <div class="node start">用户</div>
+    <div class="arrow"></div>
+    <div class="node decision">选模式</div>
+    <div class="arrow"></div>
+  </div>
+  <div class="branch">
+    <div class="col">
+      <div class="node core">Agent 模式（默认）</div>
+      <div class="arrow"></div>
+      <div class="node process">对话 → 自动调度 → 识别<div class="sub">省心、智能</div></div>
+    </div>
+    <div class="col">
+      <div class="node process">手动模式（非 agent）</div>
+      <div class="arrow"></div>
+      <div class="node process">选引擎 → 手动跑 → 看结果<div class="sub">自己控制、像传统工具</div></div>
+    </div>
+  </div>
+  <div class="note"><b>两模式共用</b>：引擎封装、质检、输出分类——只是「调度谁来做」不同（agent 自动 / 用户手动）。</div>
+
+  <div class="foot">AI 积木师 · 先实测，再理论 · 先测 XOR 智能工作台 · 2026-12-02</div>
+</div>
+</body>
+</html>

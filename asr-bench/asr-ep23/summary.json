@@ -1,0 +1,126 @@
+{
+  "中文CER榜": {
+    "faster-whisper": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.0836,
+      "ci95": [
+        0.0494,
+        0.09
+      ],
+      "punct_f1_median": 0.0,
+      "rtf_median": 13.197
+    },
+    "mms": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.2941,
+      "mean": 0.3034,
+      "ci95": [
+        0.2761,
+        0.3063
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 1.932
+    },
+    "paraformer": {
+      "n": 1500,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.0173,
+      "ci95": [
+        0.0157,
+        0.0184
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 0.653
+    },
+    "sensevoice": {
+      "n": 1500,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.0302,
+      "ci95": [
+        0.0262,
+        0.0341
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 0.392
+    },
+    "whisper_turbo": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.0921,
+      "ci95": [
+        0.0621,
+        0.0998
+      ],
+      "punct_f1_median": 0.0,
+      "rtf_median": 10.645
+    }
+  },
+  "英文WER榜": {
+    "faster-whisper": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.0935,
+      "ci95": [
+        0.0729,
+        0.118
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 12.802
+    },
+    "mms": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0556,
+      "mean": 0.0891,
+      "ci95": [
+        0.0775,
+        0.0982
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 1.897
+    },
+    "paraformer": {
+      "n": 1500,
+      "n_err": 0,
+      "cer_or_wer_median": 0.2076,
+      "mean": 0.2408,
+      "ci95": [
+        0.2191,
+        0.2619
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 0.437
+    },
+    "sensevoice": {
+      "n": 1500,
+      "n_err": 0,
+      "cer_or_wer_median": 0.037,
+      "mean": 0.0788,
+      "ci95": [
+        0.0665,
+        0.0917
+      ],
+      "punct_f1_median": 1.0,
+      "rtf_median": 0.404
+    },
+    "whisper_turbo": {
+      "n": 800,
+      "n_err": 0,
+      "cer_or_wer_median": 0.0,
+      "mean": 0.058,
+      "ci95": [
+        0.0447,
+        0.0695
+      ],
+      "punct_f1_median": 0.0,
+      "rtf_median": 9.986
+    }
+  }
+}

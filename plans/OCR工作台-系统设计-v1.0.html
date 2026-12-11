@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先测 XOR 智能工作台 · 系统设计（指导代码）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; background:#f7f8fa; color:#1a2233; line-height:1.8; }
+  .wrap { max-width:940px; margin:0 auto; padding:38px 20px 80px; }
+  .brand { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid #2563eb; padding-bottom:12px; margin-bottom:26px; }
+  .brand h1 { font-size:23px; color:#1e3a5f; }
+  .brand .sub { font-size:13px; color:#6b7280; }
+  h2 { font-size:21px; color:#1e3a5f; margin:34px 0 14px; padding-left:12px; border-left:5px solid #2563eb; }
+  h3 { font-size:16px; margin:18px 0 8px; color:#2563eb; }
+  p, li { font-size:15px; color:#374151; }
+  ul, ol { padding-left:24px; margin:8px 0; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; background:#fff; font-size:13px; }
+  th, td { border:1px solid #e2e8f0; padding:9px 11px; text-align:left; vertical-align:top; }
+  th { background:#eef2f8; color:#1e3a5f; white-space:nowrap; }
+  pre { background:#0f172a; color:#d1fae5; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:12.5px; line-height:1.7; margin:12px 0; font-family:Consolas,"Courier New",monospace; }
+  pre .c { color:#94a3b8; } pre .k { color:#7dd3fc; }
+  code { background:#eef2f8; padding:1px 6px; border-radius:4px; font-size:13px; }
+  .spec { background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:13px 15px; margin:10px 0; font-size:13.5px; }
+  .spec b { color:#2563eb; }
+  .foot { margin-top:50px; font-size:12px; color:#9ca3af; text-align:center; }
+  @media (max-width:760px) {
+    .wrap { padding:20px 14px 60px; }
+    .brand h1 { font-size:18px; }
+    h2 { font-size:18px; }
+    table { display:block; overflow-x:auto; white-space:nowrap; }
+    pre { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>先测 XOR 智能工作台 · 系统设计</h1>
+    <div class="sub">measure-first-xor-agent · 指导代码编写 · v1.0 · 2026-12-02</div>
+  </div>
+
+  <h2>一、技术栈与分层</h2>
+  <table>
+    <tr><th>层</th><th>选型</th><th>理由</th></tr>
+    <tr><td>Agent 内核</td><td>规则引擎为主 + <b>Pydantic AI</b>（LLM 兜底）+ Ollama 本地</td><td>轻量（47MB）/类型安全/离线；MIT 可商用</td></tr>
+    <tr><td>执行层</td><td>可插拔：工具调用（MVP）+ 代码执行（二波，白名单沙箱）</td><td>双执行模式，MVP 先安全的工具调用</td></tr>
+    <tr><td>OCR 引擎</td><td>PaddleOCR / PaddleOCR-VL / GLM-OCR / GOT-OCR / RapidOCR 封装</td><td>复用实测数据推荐，不自研引擎</td></tr>
+    <tr><td>桌面壳</td><td>Tauri（Rust，<20MB）/ 手机 Tauri 2.0 或 PWA</td><td>开源免费、跨端、离线</td></tr>
+    <tr><td>数据</td><td>SQLite（过程态）+ workspace/ 文件 + rules/ JSON（事实源）</td><td>轻量、本地、不上传</td></tr>
+    <tr><td>质检</td><td>置信度 + 版面校验 + 字段格式校验</td><td>复用 measure-first 质检思路</td></tr>
+  </table>
+
+  <h2>二、数据模型（SQLite DDL）</h2>
+<pre><span class="c">-- 任务（一次识别任务）</span>
+<span class="c">-- intent 六种（缺口5）：recognition/table/fields/batch/consult(选型)/correct(纠错)</span>
+<span class="k">CREATE TABLE</span> tasks (
+  task_id TEXT PRIMARY KEY, mode TEXT,        <span class="c">-- agent / manual 双模式</span>
+  intent TEXT,                                  <span class="c">-- 识别/字段抽取/批量</span>
+  status TEXT,                                  <span class="c">-- 排队/调度中/执行/质检/完成/异常退出</span>
+  n_images INTEGER, created_at TEXT, updated_at TEXT
+);
+
+<span class="c">-- 图片（每张图的调度与执行）</span>
+<span class="k">CREATE TABLE</span> images (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT,
+  path TEXT, group_name TEXT,                   <span class="c">-- 智能分组（发票/表格/模糊…）</span>
+  features TEXT,                                <span class="c">-- 图片特征 JSON（分辨率/模糊度/版面）</span>
+  sched_engine TEXT, sched_reason TEXT,         <span class="c">-- 调度引擎 + 理由（实测出处）</span>
+  status TEXT,                                  <span class="c">-- 待调度/执行/质检过/换引擎/人工复核/超时/异常</span>
+  confidence REAL, retry_count INTEGER DEFAULT 0
+);
+
+<span class="c">-- 引擎档案</span>
+<span class="k">CREATE TABLE</span> engines (
+  engine_id TEXT PRIMARY KEY, name TEXT, vendor TEXT,
+  scene_fit TEXT, speed_s REAL, mem_mb INTEGER, <span class="c">-- 实测数据（调度依据）</span>
+  installed INTEGER, weights_path TEXT
+);
+
+<span class="c">-- 调度规则表（版本化 scheduler-rules-v1，随实测更新）</span>
+<span class="k">CREATE TABLE</span> scheduler_rules (
+  rule_id TEXT PRIMARY KEY, ver TEXT,
+  scene TEXT, img_feature TEXT, machine_profile TEXT,
+  engine TEXT, fallback_engine TEXT, priority INTEGER
+);
+
+<span class="c">-- 结果持久化（P0-05：不丢已完成结果）</span>
+<span class="k">CREATE TABLE</span> image_results (
+  id INTEGER PRIMARY KEY, image_id TEXT UNIQUE, engine TEXT, engine_ver TEXT,
+  attempt INTEGER, raw_text TEXT, structured_json TEXT, confidence REAL,
+  output_path TEXT, checksum TEXT, committed_at TEXT  <span class="c">-- 每张完成即事务提交 + WAL + 崩溃恢复</span>
+);
+
+<span class="c">-- 实测证据（P0-03：「推荐带出处」的数据落点）</span>
+<span class="k">CREATE TABLE</span> benchmarks (
+  id INTEGER PRIMARY KEY, dataset_id TEXT, dataset_hash TEXT, engine_id TEXT, engine_ver TEXT,
+  scene TEXT, metric TEXT, score REAL, n INTEGER, ci TEXT, date TEXT, license TEXT, evidence_id TEXT
+);
+
+<span class="c">-- 实测证据（缺口3：「推荐带出处」的落点）</span>
+<span class="k">CREATE TABLE</span> evidence (
+  evidence_id TEXT PRIMARY KEY, dataset TEXT, engine TEXT, scene TEXT,
+  metric TEXT, score REAL, n INTEGER, date TEXT, cell_ref TEXT  <span class="c">-- 逐格明细引用</span>
+);
+<span class="c">-- 结构化输出（缺口2）</span>
+<span class="k">CREATE TABLE</span> outputs (
+  id INTEGER PRIMARY KEY, task_id TEXT, format TEXT,   <span class="c">-- excel/fields/text</span>
+  schema_ver TEXT, content TEXT, output_path TEXT
+);
+<span class="c">-- 审计（承诺但缺表）</span>
+<span class="k">CREATE TABLE</span> audit_log (
+  id INTEGER PRIMARY KEY, actor TEXT, action TEXT, target TEXT, detail TEXT, at TEXT
+);
+<span class="c">-- 质检 / 分类 / 答案库 / 人工检查点</span>
+<span class="k">CREATE TABLE</span> qc_results (id INTEGER PRIMARY KEY, image_id TEXT, check TEXT, pass INTEGER, detail TEXT);
+<span class="k">CREATE TABLE</span> classifications (id INTEGER PRIMARY KEY, task_id TEXT, category TEXT, confidence REAL, human_confirmed INTEGER);
+<span class="k">CREATE TABLE</span> answer_bank (id INTEGER PRIMARY KEY, question_hash TEXT, question TEXT, answer TEXT, source TEXT);
+<span class="k">CREATE TABLE</span> checkpoints (id INTEGER PRIMARY KEY, task_id TEXT, type TEXT, resolved INTEGER, decision TEXT);
+<span class="k">CREATE TABLE</span> anomalies (id INTEGER PRIMARY KEY, task_id TEXT, image_id TEXT, type TEXT, handled TEXT, <span class="c">-- 引擎崩溃/超时/全失败/资源/中断</span>
+  report TEXT);</pre>
+
+  <h2>三、调度引擎设计（核心模块）</h2>
+  <h3>3.1 调度决策流</h3>
+  <pre>scheduler.py
+  analyze(images) -> groups        <span class="c"># 会分：版面/分辨率/模糊度 → 智能分组</span>
+  schedule(image, ctx) -> engine, reason   <span class="c"># 会调【P0-04 修正：image 级，非 group 级】</span>
+    <span class="c"># group 只做队列容器；每张图独立调度（核心承诺）</span>
+    <span class="c"># 「类型×质量」两级分组冲突优先级：质量 > 类型（模糊表格→模糊组优先）</span>
+    · 查 scheduler_rules（scene × img_feature × machine）
+    · 匹配实测数据（engines.scene_fit/speed/mem）
+    · 产出：engine + fallback（质检不过换）+ reason（实测出处）
+  on_qc_fail(image) -> new_engine  <span class="c"># 会检/会换：质检不过 → 换 fallback 引擎重试（≤2）</span>
+  explain(image) -> reason         <span class="c"># 会解释：为什么这张用这个引擎</span></pre>
+  <h3>3.2 调度规则表 scheduler-rules-v1（版本化）</h3>
+  <pre>规则结构：{ scene, img_feature, machine_profile, engine, fallback, priority }
+  例：{ scene:"invoice", img_feature:"清晰", machine:"16GB",
+        engine:"paddleocr", fallback:"glmocr", priority:1 }
+  · 随实测数据更新（云端同步拉新规则）
+  · 换版本=换口径（榜单/报告标注 ver）</pre>
+  <div class="spec"><b>调度是运行时持续的</b>：质检反馈 → 更新调度（换引擎）→ 反馈回流优化规则（数据闭环）。不是一次性配置。</div>
+
+  <h2>四、执行流水线（含人工检查点 + 异常）</h2>
+  <pre>用户输入 → 意图理解 → 图片分析(分组) → 调度决策
+  → ◆ 检查点① 大任务调度确认(可选)
+  → 执行识别 → 质检
+     ├─ 过 → 分类 → ◆检查点③ 分类不确定→人工 → 结构化输出
+     └─ 不过 → 换引擎重试(≤2) → ◆检查点② 低置信→人工核对
+  → ◆ 检查点④ 交付终审(抽检)
+  → 输出 + 调度报告 → 数据回流
+
+<span class="c"># 异常退出（graceful failure，任一触发）：</span>
+  引擎崩溃→切备用不阻塞 · 单图超时→跳过 · 全引擎失败→异常退出+转人工
+  · 资源不足→降级/暂停 · 用户中断→保存已完成
+<span class="c"># 底线：不丢已完成结果、不出假成功、异常显式标记+报告</span></pre>
+
+  <h2>五、API 设计</h2>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+    <tr><td>POST</td><td>/api/tasks</td><td>建任务（上传图+意图）</td></tr>
+    <tr><td>GET</td><td>/api/tasks/{id}</td><td>任务状态（调度/执行/质检）</td></tr>
+    <tr><td>GET</td><td>/api/tasks/{id}/schedule</td><td>调度决策（<b>逐图</b>：每张图引擎/理由/分组汇总）</td></tr>
+    <tr><td>GET</td><td>/api/tasks/{id}/results</td><td>结果+分类+质检报告</td></tr>
+    <tr><td>POST</td><td>/api/checkpoints/{id}/resolve</td><td>人工检查点裁决</td></tr>
+    <tr><td>POST</td><td>/api/tasks/{id}/retry</td><td>换引擎/重新调度</td></tr>
+    <tr><td>GET</td><td>/api/engines · /api/rules</td><td>引擎档案 / 调度规则</td></tr>
+    <tr><td>GET</td><td>/api/decision/recommend?scene=&prio=</td><td><b>决策站</b>（选型向导：场景→推荐引擎+理由）</td></tr>
+    <tr><td>GET</td><td>/api/evidence/{evidence_id}</td><td><b>实测出处</b>（点开逐格明细）</td></tr>
+    <tr><td>POST</td><td>/api/export</td><td><b>结构化输出</b>（Excel/字段/文本）</td></tr>
+    <tr><td>POST</td><td>/api/mode</td><td>切双模式（agent/manual）</td></tr>
+    <tr><td>POST</td><td>/api/answer/lookup</td><td>答案库查询（试卷类）</td></tr>
+    <tr><td>POST</td><td>/api/sync</td><td>云端同步调度规则（Pro）</td></tr>
+    <tr><td>POST</td><td>/api/onboarding/detect · install · trial</td><td><b>开箱引导</b>（硬件检测/装引擎/试跑）</td></tr>
+    <tr><td>GET</td><td>/api/audit</td><td>审计日志</td></tr>
+  </table>
+
+  <h2>六、模块设计</h2>
+  <table>
+    <tr><th>模块</th><th>职责</th><th>关键点</th></tr>
+    <tr><td>intent.py</td><td>意图理解</td><td>规则为主 + Pydantic AI/LLM 兜底</td></tr>
+    <tr><td><b>scheduler.py</b></td><td><b>调度引擎（核心）</b></td><td>分组/调度/换引擎/解释（3.1）</td></tr>
+    <tr><td>engines/</td><td>引擎封装</td><td>统一接口 <code>transcribe(img) -> {text, confidence}</code>，各引擎适配器</td></tr>
+    <tr><td>qc.py</td><td>质检</td><td>置信度/版面/字段校验 → 反馈调度</td></tr>
+    <tr><td>classifier.py</td><td>结果分类</td><td>发票/试卷/文稿/表格…（复用调度「会分」分析）</td></tr>
+    <tr><td>answer_bank.py</td><td>答案库</td><td>可插拔（试卷类→匹配答案），二期</td></tr>
+    <tr><td>executor/</td><td>双执行层</td><td>tool_calls.py（MVP）/ code_exec.py（二波白名单沙箱）</td></tr>
+    <tr><td>checkpoint.py</td><td>人工检查点</td><td>四处，阻塞/放行状态机</td></tr>
+    <tr><td>anomaly.py</td><td>异常退出</td><td>五类，标记+报告，不静默</td></tr>
+    <tr><td>sync.py</td><td>云端同步</td><td>拉 scheduler-rules 更新（Pro）</td></tr>
+    <tr><td>feedback.py</td><td>数据闭环</td><td>本地 feedback log（调度+质检+人工修正）→ 规则优化；<b>本地学习，不自动上传</b>（云端聚合 opt-in）</td></tr>
+    <tr><td>theme/</td><td>主题</td><td>浅色/深色/跟随系统（只换配色）</td></tr>
+  </table>
+
+  <h2>七、双模式与双执行</h2>
+  <pre><span class="c"># 双模式（谁做调度）</span>
+  agent 模式：scheduler 自动调度
+  manual 模式：用户指定引擎（跳过 scheduler，其余质检/输出共用）
+
+<span class="c"># 双执行（怎么执行工具）</span>
+  工具调用（MVP）：调用预定义函数（OCR/质检/导出）——安全
+  代码执行（二波）：LLM 写代码处理——白名单沙箱，非任意代码</pre>
+
+  <h2>七·补、Tauri + Python 集成设计（P0-06 补）</h2>
+  <table>
+    <tr><th>问题</th><th>方案</th></tr>
+    <tr><td>Python OCR/Agent + Tauri(Rust) 怎么集成</td><td><b>Python sidecar</b>（PyInstaller/uv 打包成可执行），Tauri 通过 <b>stdio/本地 HTTP IPC</b> 调用；崩溃监督（sidecar 挂→自动重启+报告）</td></tr>
+    <tr><td>模型/引擎分发（1.2GB+）</td><td><b>模型管理器</b>：下载（断点续传+SHA 校验）/修复/卸载；首启按机器画像下载必要引擎</td></tr>
+    <tr><td>「<20MB」宣传 vs 1.2GB 现实</td><td>改口径：<b>shell 体积</b> <20MB；<b>首次下载</b>（按配置 200MB-1.5GB）；<b>总安装</b>；<b>首跑延迟</b>——四个数字如实标注，删「<20MB」单独宣传</td></tr>
+    <tr><td>打包/更新</td><td>代码签名 + 自动更新（sidecar 与模型分开更新）</td></tr>
+  </table>
+
+<h2>八、多端与开箱引导</h2>
+  <ul>
+    <li><b>桌面</b>（Tauri）：全功能</li>
+    <li><b>手机</b>（Tauri 2.0/PWA）：拍照识别专用，规则引擎（无 LLM）</li>
+    <li><b>开箱引导</b>：硬件检测 → 实测数据匹配默认引擎 → 一键装缺失引擎 → 试跑验证</li>
+  </ul>
+
+  <h2>九、测试与验收</h2>
+  <ol>
+    <li>调度单测：给定图片特征+规则 → 断言引擎选择正确（口径不漂）</li>
+    <li>质检换引擎：注入低置信 → 断言自动换 fallback 且 ≤2 次</li>
+    <li>异常注入：引擎崩溃/超时 → 断言不阻塞、显式标记、出报告</li>
+    <li>人工检查点：断言阻塞待裁决、裁决后放行</li>
+    <li>双模式：manual 模式跳过调度、共用质检输出</li>
+    <li>验收：一批混合图逐张调度可演示（灵魂验证）</li>
+  </ol>
+
+  <h2>十、任务分解</h2>
+  <table>
+    <tr><th>阶段</th><th>代码任务</th></tr>
+    <tr><td>P1 调度核心</td><td>scheduler.py（分组/调度/换引擎）+ engines/paddleocr 适配器 + 识别跑通</td></tr>
+    <tr><td>P2 质检+输出</td><td>qc.py + classifier.py + 结构化输出（文本/字段）</td></tr>
+    <tr><td>P3 平台</td><td>Tauri 壳 + 对话 UI + 手动模式 + 主题 + 开箱引导</td></tr>
+    <tr><td>P4 生产</td><td>人工检查点 + 异常退出 + 答案库 + 云端同步 + 双执行（代码执行层）</td></tr>
+    <tr><td>P5 多端</td><td>手机拍照识别版</td></tr>
+  </table>
+
+  <div class="spec"><b>红线不变量</b>：①调度依据必须是实测数据（不拍脑袋）②异常不静默（显式标记+报告）③该问人的必须问（人工检查点）④离线隐私（不上传图）⑤调度规则版本化（换规则=换口径）。</div>
+
+  <div class="foot">AI 积木师 · 先实测，再理论 · 系统设计 v1.0 · 2026-12-02</div>
+</div>
+</body>
+</html>

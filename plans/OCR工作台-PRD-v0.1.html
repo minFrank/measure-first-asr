@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCR 工作台 · 产品设计文档 PRD v0.1</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; background:#f7f8fa; color:#1a2233; line-height:1.8; }
+  .wrap { max-width:920px; margin:0 auto; padding:38px 20px 80px; }
+  .brand { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid #0f4c81; padding-bottom:12px; margin-bottom:26px; }
+  .brand h1 { font-size:23px; color:#0f4c81; }
+  .brand .sub { font-size:13px; color:#6b7280; }
+  h2 { font-size:21px; color:#0f4c81; margin:34px 0 14px; padding-left:12px; border-left:5px solid #0f4c81; }
+  h3 { font-size:16px; margin:18px 0 8px; color:#0f4c81; }
+  p, li { font-size:15px; color:#374151; }
+  ul, ol { padding-left:24px; margin:8px 0; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; background:#fff; font-size:13px; }
+  th, td { border:1px solid #e2e8f0; padding:9px 11px; text-align:left; vertical-align:top; }
+  th { background:#eef2f8; color:#0f4c81; }
+  .spec { background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:13px 15px; margin:10px 0; font-size:13.5px; }
+  .spec b { color:#0f4c81; }
+  .muted { color:#9ca3af; font-size:12.5px; }
+  pre { background:#0f172a; color:#d1fae5; border-radius:10px; padding:15px 17px; overflow-x:auto; font-size:12.5px; line-height:1.7; margin:12px 0; font-family:Consolas,monospace; }
+  pre .c { color:#94a3b8; } pre .k { color:#7dd3fc; }
+  .foot { margin-top:50px; font-size:12px; color:#9ca3af; text-align:center; }
+  @media (max-width:760px) {
+    .wrap { padding:20px 14px 60px; }
+    .brand h1 { font-size:18px; }
+    h2 { font-size:18px; }
+    table { display:block; overflow-x:auto; white-space:nowrap; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>OCR 工作台 · 产品设计文档</h1>
+    <div class="sub">Agent 式 OCR 工作台 · PRD v0.1 · 2026-12-02</div>
+  </div>
+
+  <h2>一、产品定义（围绕「智能调度」重构）</h2>
+  <div class="spec"><b>一句话</b>：<b>智能调度的识别工作台</b>——agent 按实测数据，在执行时对<b>每张图灵活调度最优引擎</b>。不是一次性选型，是<b>运行时持续调度</b>（每次识别都在调度）。</div>
+  <p><b>核心竞争力</b>（护城河，全部 MVP 落地）：①批量异构调度（一批图逐张动态选引擎，单引擎工具做不到）②质检驱动换引擎（运行时智能）③调度依据=实测数据（462 样本真实测出来的，抄不走）④成本/速度优化（快场景快引擎、难场景准引擎）。</p>
+  <p><b>目标用户</b>（实证）：要用 OCR 的技术用户/小团队——在乎准确、隐私、成本。<b>差异化</b>：免费+离线+<b>智能调度</b>。</p>
+
+
+  <p><b>一句话</b>：说一句话，帮你把图变字——<b>会选引擎、会质检、会重试、会解释</b>的本地 OCR 助手。</p>
+  <p><b>目标用户</b>（实证自公众号评论区）：要用 OCR 的技术用户/小团队——在乎准确、隐私（截图不上云）、成本（免费）。</p>
+  <p><b>差异化</b>（vs Umi 按钮工具 / 企业 IDP 太贵 / AI 助手不隐私）：<b>免费 + 离线 + Agent 智能</b>。</p>
+
+  <h2>一·补、核心灵魂：实测驱动的智能（设计原则）</h2>
+  <div class="spec"><b>智能引擎 = 核心灵魂，其能力地基 = 自测实测数据</b>（462 样本逐张跑、ep11-14 逐格可溯源）。这不是「算法推荐」，是「亲手测出来的数据在做决策」——竞品没有这块：Umi 无评测、企业 IDP 不公开、AI 助手是黑盒。</div>
+  <h3>三个「实测可见」设计（把灵魂做出来）</h3>
+  <table>
+    <tr><th>原则</th><th>产品体现</th></tr>
+    <tr><td><b>推荐带出处</b></td><td>每次推荐标注「发票场景实测 PaddleOCR 字段 96% 准（ep12）」——可点开看逐格明细，不是空口说</td></tr>
+    <tr><td><b>可解释不黑盒</b></td><td>「为什么选它」= 实测数据（场景表现 + 速度 + 内存），规则透明可查</td></tr>
+    <tr><td><b>实测即信任状</b></td><td>界面常驻「实测数据来源」徽标 + 口径声明（cer-v1），立「先实测，再理论」人设</td></tr>
+  </table>
+  <div class="spec"><b>护城河逻辑</b>：交互可抄、功能可抄，<b>实测数据抄不走</b>——智能引擎的推荐质量随实测积累（每期新引擎/新场景）越来越强，这是竞品追不上的复利。</div>
+
+<h2>二、核心：Agent 行为定义</h2>
+  <h3>2.1 Agent 调度五会（产品灵魂，围绕「智能调度」）</h3>
+  <table>
+    <tr><th>能力</th><th>触发</th><th>调度行为</th><th>兜底</th></tr>
+    <tr><td><b>会分</b></td><td>收到任务</td><td>分析图片（版面/分辨率/模糊度）→ 智能分组（异构批量）</td><td>难判断的归「混合组」</td></tr>
+    <tr><td><b>会调</b></td><td>每张图执行前</td><td>按实测数据调度最优引擎（场景×图片特征→引擎）——<b>核心</b></td><td>拿不准时用默认（按机器配置）</td></tr>
+    <tr><td><b>会检</b></td><td>识别完成</td><td>质检（置信度/版面/字段）→ 不过反馈调度（<b>换引擎</b>）</td><td>重试 ≤2 次</td></tr>
+    <tr><td><b>会换</b></td><td>质检不过/失败</td><td>自动换引擎重试（实测数据选备选）</td><td>标记人工复核</td></tr>
+    <tr><td><b>会解释</b></td><td>用户问/调度时</td><td>说清「为什么这张用这个引擎」（调度理由透明）</td><td>给人工建议</td></tr>
+  </table>
+
+  <h3>2.2 调度决策引擎（核心机制）</h3>
+  <pre>调度规则表 scheduler-rules-v1（版本化，随实测数据更新）：
+  输入特征：场景（发票/表格/手写/文档）+ 图片特征（分辨率/模糊度/版面复杂度）
+  + 机器画像（CPU/内存/GPU）+ 实测数据（各引擎场景表现/速度/内存）
+  → 调度决策：引擎 + 配置 + 备选（质检不过换）
+
+  例：发票组（20 张，2 张模糊）
+    · 18 张清晰 → PaddleOCR（发票实测字段最准）
+    · 2 张模糊 → GLM-OCR（模糊图实测更稳）【自动分组调度】
+
+  调度是<b>运行时持续的</b>：质检反馈 → 调整调度（换引擎）→ 不是一次性配置</pre>
+  <div class="spec"><b>调度数据闭环</b>：每次识别的调度结果+质检反馈 → 回流优化调度规则（越用越准）——这是单引擎工具（Umi/MinerU/Docling）没有的复利。</div>
+
+<h3>2.2 意图识别（用户说什么 → Agent 做什么）</h3>
+  <table>
+    <tr><th>用户输入</th><th>意图</th><th>Agent 动作</th></tr>
+    <tr><td>贴图 + 无文字</td><td>默认识别</td><td>自动判断场景 → 选引擎 → 出文本</td></tr>
+    <tr><td>「识别成表格」</td><td>结构化（表格）</td><td>选表格引擎 → 出 Excel/Markdown 表</td></tr>
+    <tr><td>「提取金额和日期」</td><td>字段抽取</td><td>发票模式 → 出结构化字段</td></tr>
+    <tr><td>「这批 50 张」</td><td>批量</td><td>分组（按版面）→ 各组选引擎 → 队列跑</td></tr>
+    <tr><td>「哪个引擎好用」</td><td>选型咨询</td><td>调内置决策站 → 推荐+理由（MVP）</td></tr>
+    <tr><td>「这张不对」</td><td>纠错</td><td>重新识别（换引擎）+ 人工标注入口（写回）</td></tr>
+  </table>
+
+  <h3>2.3 执行流水线</h3>
+  <pre>用户输入（贴图/拖图/自然语言）
+  → ① 意图识别（规则 + LLM 兜底）
+  → ② 场景判断（版面分类器）
+  → ③ 引擎选择（实测数据推荐表 asr-scenarios-v1 思路）
+  → ④ OCR 执行（封装 PaddleOCR/RapidOCR/GLM-OCR）
+  → ⑤ 自动质检（置信度/版面/字段校验）
+     └─ 不过 → 换引擎重试（≤2 次）→ 仍不过标记人工复核
+  → ⑥ 结构化输出（按意图：文本/Excel/字段）
+  → ⑦ 交付 + 质检报告</pre>
+
+  <h2>三、功能清单（MVP / 二波）</h2>
+  <table>
+    <tr><th>模块</th><th>功能</th><th>MVP</th><th>二波</th></tr>
+    <tr><td rowspan="4">对话界面</td><td>贴图/拖图/粘贴</td><td class="y">✓</td><td></td></tr>
+    <tr><td>自然语言任务</td><td class="y">✓</td><td></td></tr>
+    <tr><td>多轮对话精修</td><td></td><td class="y">✓</td></tr>
+    <tr><td>任务历史</td><td class="y">✓</td><td></td></tr>
+    <tr><td rowspan="3">智能引擎</td><td>场景→引擎推荐（实测数据）</td><td class="y">✓</td><td></td></tr>
+    <tr><td>批量智能分组</td><td class="y">✓（MVP 含：≥2 引擎、10-20 张混合图）</td><td></td></tr>
+    <tr><td>用户偏好学习</td><td></td><td class="y">✓</td></tr>
+    <tr><td rowspan="3">质检</td><td>置信度/字段校验</td><td class="y">✓</td><td></td></tr>
+    <tr><td>低质自动重试</td><td class="y">✓</td><td></td></tr>
+    <tr><td>自定义质检规则</td><td></td><td class="y">✓</td></tr>
+    <tr><td rowspan="3">输出</td><td>纯文本 / Markdown</td><td class="y">✓</td><td></td></tr>
+    <tr><td>表格→Excel · 发票→字段</td><td class="y">✓</td><td></td></tr>
+    <tr><td>更多模板（合同/简历）</td><td></td><td class="y">✓</td></tr>
+    <tr><td>决策站</td><td>内置选型向导（场景向导+阈值筛选）</td><td class="y">✓</td><td>在线对比/权重对比器</td></tr>
+  </table>
+  <div class="spec"><b>不做</b>（MVP）：截图标注、PDF 解析、水印去除、云同步——Umi 强项不硬拼。</div>
+
+  <h2>四、数据与技术</h2>
+  <pre><span class="c"># 本地数据（不上传）</span>
+workspace/
+  tasks.json        <span class="c"># 任务记录（意图/引擎/质检结果）</span>
+  outputs/          <span class="c"># 输出文件（文本/Excel）</span>
+  engines/          <span class="c"># 引擎封装（PaddleOCR/RapidOCR/GLM-OCR）</span>
+  rules/
+    scenarios.json  <span class="c"># 场景→引擎推荐表（版本化）</span>
+    qc_rules.json   <span class="c"># 质检规则（置信度阈值/字段校验）</span></pre>
+  <table>
+    <tr><th>层</th><th>选型</th><th>理由</th></tr>
+    <tr><td>Agent 内核</td><td>规则引擎为主 + 本地 LLM（Ollama）兜底</td><td>离线隐私；简单意图规则处理（快），复杂用 LLM</td></tr>
+    <tr><td>OCR 引擎</td><td>PaddleOCR / RapidOCR / GLM-OCR 封装</td><td>复用评测数据，不自研</td></tr>
+    <tr><td>桌面壳</td><td>Tauri（Rust，轻量）或 pywebview</td><td>开源免费、包体小（<20MB）</td></tr>
+    <tr><td>前端</td><td>复用决策站前端 + 对话式 UI</td><td>一套代码</td></tr>
+  </table>
+
+  <h2>四·补〇、Agent 执行双模式（定案：都支持，MVP 先工具调用）</h2>
+  <table>
+    <tr><th>模式</th><th>做什么</th><th>安全</th><th>阶段</th></tr>
+    <tr><td><b>A 工具调用</b></td><td>调用预定义函数（OCR/质检/Excel 导出）——固定模板</td><td class="ok">安全</td><td><b>MVP 落地</b></td></tr>
+    <tr><td><b>B 代码执行</b></td><td>LLM 写代码处理数据（灵活重组/动态处理）</td><td class="warn">需沙箱（白名单/Docker）</td><td>二波</td></tr>
+  </table>
+  <div class="spec"><b>架构</b>：执行层可插拔（工具调用层 + 代码执行层独立）——MVP 用 A 跑通「四个会」，二波加 B（受限代码执行：白名单函数 + 数据处理沙箱，不是任意代码）。<b>框架选型</b>：Pydantic AI（工具调用强/类型安全）+ 代码执行层二波接入（smolagents 模式或受限执行器）——两者都支持，不锁死。</div>
+  <div class="spec"><b>为什么 MVP 先 A</b>：桌面工具跑任意代码 = 给普通用户埋安全隐患；发票字段/表格转 Excel 用预定义模板够用。等真有「灵活处理」需求（用户让 AI 重组数据）再上 B。</div>
+
+<h2>四·补〇二、结果自动分类 + 答案库 + 双模式（新增）</h2>
+  <h3>识别结果自动分类</h3>
+  <p>识别后自动分类打标签（调度分组的自然延伸）：发票类 / 试卷类 / 文稿类 / 表格类 / 票据类 ……输出带分类标签，便于检索与后续处理。</p>
+  <div class="spec"><b>分类依据</b>：版面特征（调度「会分」已做图片分析）+ 识别内容——一次分析多用（分组调度 + 结果分类）。</div>
+
+  <h3>答案库接入（试卷类）</h3>
+  <p>试卷类识别结果 → 可接入<b>答案库</b>匹配（题目识别 → 匹配答案）。教育场景延伸（可对接理科题库），后续可扩展为「识别题目 → 出答案/解析」。</p>
+  <div class="spec"><b>边界</b>：答案库是可插拔模块（第三方题库/自建库），MVP 不做，二期接入（先做识别+分类，答案库后接）。</div>
+
+  <h3>双模式：Agent 模式 / 手动模式</h3>
+  <table>
+    <tr><th>模式</th><th>交互</th><th>适合</th></tr>
+    <tr><td><b>Agent 模式</b>（默认）</td><td>对话/贴图 → 自动调度识别</td><td>要省心、要智能调度</td></tr>
+    <tr><td><b>手动模式</b>（非 agent）</td><td>传统工具操作：选引擎 → 手动跑 → 看结果</td><td>想自己控制 / 不习惯对话</td></tr>
+  </table>
+  <div class="spec"><b>为什么双模式</b>：①降低门槛（不想对话的用户直接用，像 Umi 一样操作）②可控性（专业用户手动选引擎）③兜底（agent 判断不准时手动接管）——两种模式共用引擎封装和质检。</div>
+
+<h2>四·补、多端策略（定案：手机=拍照识别专用）</h2>
+  <table>
+    <tr><th>端</th><th>定位</th><th>范围</th><th>Agent 内核</th><th>阶段</th></tr>
+    <tr><td><b>桌面</b>（Tauri）</td><td>全功能工作台</td><td>对话识别/批量/质检/结构化输出/决策站</td><td>规则 + 本地 LLM（Ollama）</td><td>MVP（M1-M3）</td></tr>
+    <tr><td><b>手机</b>（Tauri 2.0 移动 / PWA）</td><td><b>拍照识别专用</b>（聚焦高频场景）</td><td>拍文档/发票 → 识别 → 出字 → 同步桌面</td><td>规则引擎（不跑 LLM）</td><td>二波（M4+）</td></tr>
+  </table>
+  <div class="spec"><b>手机端三条边界</b>（定案）：①只做「拍照→识别→出字→同步」，不做全功能镜像；②不跑本地 LLM（规则引擎足够处理拍照场景意图）；③OCR 引擎用 ONNX 版（RapidOCR/onnxruntime-mobile），体积小省资源。拍照识别是天然核心场景（拍发票/拍纸质资料），手机端是用户量最大的入口。</div>
+  <div class="spec"><b>技术路线</b>：Tauri 2.0 支持 iOS/Android 打包；备选 PWA（浏览器跑 ONNX，免安装）。MVP 只做桌面，手机架构预留（输出格式/同步协议在 MVP 就按跨端设计）。</div>
+
+<h2>四·补一、云端实测数据同步（强化调度 + 收费项）</h2>
+  <p>智能调度的依据 = 实测数据 → <b>数据越新，调度越准</b>。云端同步让工作台持续用上最新实测：</p>
+  <pre>云端（实测平台持续产出）→ 工作台拉取 → 更新本地调度规则表 scheduler-rules-v1
+  · 新引擎实测成绩（每期新增引擎/场景）
+  · 调度规则优化（数据闭环回流的最新规则）
+  · 场景库更新（asr-scenarios-v1 升级）</pre>
+  <table>
+    <tr><th>版</th><th>云端数据同步</th><th>说明</th></tr>
+    <tr><td><b>免费版</b></td><td>本地基础数据（随包）+ 手动更新（季度包）</td><td>够用，普惠底线</td></tr>
+    <tr><td><b>收费项</b></td><td><b>云端实时同步</b>（新引擎/新场景/最新调度规则自动更新）</td><td>「调度永远最新」——专业用户付费点</td></tr>
+  </table>
+  <div class="spec"><b>变现逻辑</b>：实测数据是持续产出的活资产（每期跑测）——云端同步让「最新数据」成为订阅价值（免费版有基础、付费版实时领先）。技术上 = 静态 JSON 拉取（GitHub Pages/CDN），成本极低。</div>
+  <div class="spec"><b>诚实说明</b>：云端同步本身免费（数据公开在 GitHub），「收费」卖的是<b>实时性 + 自动更新 + 更全场景库</b>——不违背「实测开源」承诺（基础数据永远公开）。</div>
+
+<h2>四·补二、一键引导设置（开箱体验，核心流程）</h2>
+  <p>用户安装完首次启动的引导向导——把「实测数据 → 场景推荐」落到「这台机器的默认配置」：</p>
+  <pre>① 欢迎（一句话：说一句话把图变字，先花 30 秒配好你的机器）
+② 硬件检测（自动）：CPU / 内存 / GPU / 磁盘 / 系统 → 生成机器画像
+③ 智能推荐默认引擎（往期实测数据 × 机器画像匹配）：
+     例：8GB 内存 / 无 GPU → RapidOCRLite（688MB，2.7s/张）为默认
+        32GB + GPU → PaddleOCR（字错率更低）
+④ 一键下载安装缺失引擎/模型（依赖检测 → 下载 → 验证可用）
+⑤ 试跑一张图（验证链路通）→ 完成进主界面</pre>
+  <div class="spec"><b>设计原则</b>：①不问用户懂不懂——按机器配置自动给默认（可改）；②缺失引擎一键装（不折腾环境）；③试跑验证（避免装完用不了）；④推荐依据 = 往期实测数据（每台机器的默认都有出处）。</div>
+
+  <h2>四·补三、免费版 / 收费版（收费待定，候选方向）</h2>
+  <table>
+    <tr><th>版</th><th>包含</th></tr>
+    <tr><td><b>免费版</b>（普惠底线）</td><td>完整智能调度（多引擎）· 基础识别 · 标准质检 · 一键引导设置——<b>限量</b>（如每天 N 张/批量上限）</td></tr>
+    <tr><td><b>收费版</b>（候选方向，待定）</td><td>A 批量/吞吐无限 · B 高级结构化（Pro 模板）· C 团队协作/API · D 新引擎抢先 · E 云端实时同步</td></tr>
+  </table>
+  <div class="spec"><b>推荐倾向</b>（供拍板）：A+C 组合（免费普惠基础，付费「更准 + 批量」）——守住普惠（基础永远免费），靠专业用户付费。收费具体形态等定位再成熟了定。</div>
+
+<h2>四·补四、主题切换（用户设置）</h2>
+  <p>工作台支持换主题：浅色（默认，清爽工具感）/ 深色（护眼/暗光环境）/ 跟随系统。设置里一键切换。</p>
+  <div class="spec"><b>设计基调</b>：浅色简洁为主（工具质感，同 Umi 式），深色为辅——<b>界面全中文、留白干净、信息分层</b>（用户一贯偏好）。主题只换配色，布局/交互不变。</div>
+
+<h2>四·补五、人工检查点 + 异常退出机制（生产必备）</h2>
+  <h3>人工检查点（human-in-the-loop，四处）</h3>
+  <table>
+    <tr><th>检查点</th><th>触发</th><th>人工做什么</th></tr>
+    <tr><td><b>① 调度确认</b>（可选）</td><td>大批量/重要任务执行前</td><td>看调度方案，确认/调整引擎分配</td></tr>
+    <tr><td><b>② 低置信复核</b></td><td>质检不过/置信度低于阈值</td><td>人工看原图核对（agent 给建议）</td></tr>
+    <tr><td><b>③ 分类确认</b></td><td>自动分类不确定</td><td>人工定类别</td></tr>
+    <tr><td><b>④ 交付终审</b></td><td>输出前抽检</td><td>最终裁决（放行/打回）</td></tr>
+  </table>
+  <div class="spec"><b>原则</b>：agent 自动为主、人工兜底——<b>该问人的地方必须问</b>（复用 measure-first 质检「以试听/试看效果拍板」思路）。</div>
+
+  <h3>异常退出机制（graceful failure，五类）</h3>
+  <table>
+    <tr><th>异常</th><th>处理</th><th>结果</th></tr>
+    <tr><td>引擎崩溃</td><td>捕获 → 标异常 → 跳过该引擎/切备用引擎</td><td>不阻塞全任务，记录异常</td></tr>
+    <tr><td>单图超时</td><td>超时标记跳过（不无限等）</td><td>该图标「超时跳过」，其余继续</td></tr>
+    <tr><td>全引擎失败</td><td>试完所有备选仍不行</td><td><b>异常退出</b>：出失败报告 + 转人工接管</td></tr>
+    <tr><td>资源不足</td><td>内存/CPU 爆 → 降级引擎/暂停</td><td>提示用户，已做部分保留</td></tr>
+    <tr><td>用户中断</td><td>取消任务</td><td>保存已完成部分 + 中断记录</td></tr>
+  </table>
+  <div class="spec"><b>底线</b>：任何异常都不丢已完成结果、不出假成功——异常必须显式标记 + 出报告，不静默吞掉。</div>
+
+<h2>五、质检规则（MVP）</h2>
+  <table>
+    <tr><th>检查</th><th>规则</th><th>不过怎么办</th></tr>
+    <tr><td>置信度</td><td>平均置信度 ≥ 85%</td><td>换引擎重试</td></tr>
+    <tr><td>空结果</td><td>识别字符数 > 0</td><td>换引擎重试</td></tr>
+    <tr><td>版面完整</td><td>文本块覆盖 ≥ 80% 版面</td><td>标记人工复核</td></tr>
+    <tr><td>字段校验（发票）</td><td>金额/日期格式合法</td><td>标低置信提示</td></tr>
+    <tr><td>人耳终审（类比质检）</td><td>抽检</td><td>最终裁决（复用 measure-first 质检思路）</td></tr>
+  </table>
+
+  <h2>五·补、2 天 MVP 纵向切片（定案）</h2>
+  <div class="spec"><b>2 天交付 = 桌面 + 手机双端</b>（dsh 式）：<b>FastAPI 本地服务 + 响应式 Web UI</b>（agent 工具主流做法）——桌面/手机都用浏览器打开同一套（手机拍照上传识别）；Electron/Tauri 壳后补（Web UI 复用）。贴图/拍照 → 智能调度 → 识别 → 结果。<b>范围</b>：2 个引擎（PaddleOCR + RapidOCR）+ 10-20 张混合图（发票/表格）+ 质检换引擎 + 结果展示。<b>不碰</b>：LLM/多端/答案库/云端同步/主题/开箱引导/复杂检查点。<b>目标</b> = 桌面端演示「智能调度」真能跑（分组、逐张调度、质检换引擎）。</div>
+  <div class="spec"><b>10 项定案（2026-12-02 拍板「按建议来」）</b>：①2 天=桌面+手机双端（dsh 式「本地服务+浏览器」：FastAPI + 响应式 Web UI，桌面/手机浏览器通吃；Electron/Tauri 壳后补） ②MVP 含批量异构（2 引擎 10-20 张）③免费保完整调度（卖张数/吞吐）④检查点按图非阻塞+交付终审 ⑤v1 引擎=PaddleOCR+RapidOCR（VLM 过 CPU/内存/许可门槛再进）⑥MVP 规则+澄清、LLM 可选 ⑦数据公开方法、护城河=持续测量非藏数据 ⑧云端免费同步+托管/团队版收费 ⑨手机首版即支持（一套 Web UI 双端，非二波）⑩目标用户=技术用户/小团队。</div>
+
+<h2>六、里程碑</h2>
+  <table>
+    <tr><th>阶段</th><th>产出</th><th>验收</th></tr>
+    <tr><td>M1（2 周）</td><td>对话原型（贴图→意图→识别→文本输出）</td><td>贴图出字、能听懂「识别成表格」</td></tr>
+    <tr><td>M2（2 周）</td><td>智能选引擎 + 质检重试</td><td>低质自动换引擎、出质检报告</td></tr>
+    <tr><td>M3（2 周）</td><td>Tauri 打包 + 决策站内置 + 发布</td><td>下载可用、离线运行</td></tr>
+  </table>
+
+  <h2>七、风险</h2>
+  <ul>
+    <li><b>Agent 过度设计</b>：简单任务别绕 LLM（规则优先，LLM 兜底）——否则又慢又不稳</li>
+    <li><b>引擎封装成本</b>：三引擎适配（Paddle/Rapid/GLM）各自安装/调用差异——M1 只接 PaddleOCR 一个先跑通</li>
+    <li><b>与 Umi 比功能</b>：守住「不拼功能拼智能」，别被用户带偏去做截图批处理</li>
+    <li><b>隐私承诺</b>：一旦说「离线」，任何联网行为都要显式告知（LLM 走 Ollama 本地）</li>
+  </ul>
+
+  <div class="foot">AI 积木师 · 先实测，再理论 · PRD v0.1 · 2026-12-02</div>
+</div>
+</body>
+</html>

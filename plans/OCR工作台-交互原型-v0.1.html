@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCR 工作台 · 交互原型 v0.1</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; background:#eef1f5; color:#1a2233; }
+  .top { background:#fff; border-bottom:2px solid #d8e0ea; padding:14px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .top .logo { font-weight:800; color:#0f4c81; font-size:16px; }
+  .top .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .top .tab { padding:7px 16px; border-radius:9px; font-size:13px; color:#64748b; cursor:pointer; }
+  .top .tab.on { background:#0f4c81; color:#fff; }
+  .screen { max-width:900px; margin:22px auto; background:#fff; border-radius:14px; overflow:hidden;
+    box-shadow:0 2px 10px rgba(15,76,129,.07); }
+  .screen .hd { padding:12px 20px; border-bottom:1px solid #e2e8f0; font-size:13px; color:#64748b;
+    display:flex; justify-content:space-between; }
+  .screen .bd { padding:18px 20px 24px; }
+  .muted { color:#9ca3af; font-size:12px; }
+
+  .chat { display:flex; flex-direction:column; gap:12px; }
+  .msg { display:flex; gap:10px; }
+  .msg .who { width:36px; height:36px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+  .msg.user .who { background:#dbeafe; color:#1d4ed8; }
+  .msg.bot .who { background:#0f4c81; color:#fff; }
+  .msg .body { flex:1; background:#f4f7fb; border-radius:12px; padding:12px 15px; font-size:13.5px; line-height:1.95; }
+  .msg.user .body { background:#eef4fb; }
+  .msg .body b { color:#0f4c81; }
+  .tool { font-family:Consolas,monospace; font-size:11px; color:#64748b; background:#eef2f7;
+    border-left:3px solid #3b82f6; border-radius:7px; padding:7px 11px; margin:7px 0; }
+  .imgbox { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .imgbox .im { width:74px; height:88px; border-radius:8px; background:linear-gradient(135deg,#d8e0ea,#c3cfdd);
+    border:1px solid #b8c5d4; display:flex; align-items:center; justify-content:center; font-size:10px; color:#64748b; }
+
+  .inputbar { display:flex; gap:10px; margin-top:16px; }
+  .inputbar .in { flex:1; border:1px solid #d8e0ea; border-radius:12px; padding:13px 16px;
+    font-size:13.5px; color:#94a3b8; background:#fafbfc; }
+  .inputbar .send { padding:13px 22px; border-radius:12px; background:#0f4c81; color:#fff; font-size:13.5px; }
+
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:12.5px; }
+  th, td { border:1px solid #e2e8f0; padding:8px 10px; text-align:left; }
+  th { background:#eef2f8; color:#0f4c81; }
+  .ok { color:#16a34a; font-weight:700; }
+  .warn { color:#d97706; font-weight:700; }
+  .bad { color:#dc2626; font-weight:700; }
+
+  .qc { border-radius:12px; padding:13px 16px; margin:10px 0; font-size:13px; }
+  .qc.pass { background:#f0fdf4; border:1px solid #86efac; }
+  .qc.retry { background:#fffbeb; border:1px solid #fcd34d; }
+  .qc.fail { background:#fef2f2; border:1px solid #fca5a5; }
+
+  .step { display:flex; gap:10px; align-items:flex-start; margin:9px 0; }
+  .step .n { width:22px; height:22px; border-radius:50%; background:#0f4c81; color:#fff;
+    font-size:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+  .step .t { font-size:13px; color:#374151; }
+  .step .t b { color:#0f4c81; }
+
+  .btn { display:inline-block; padding:10px 20px; border-radius:10px; background:#0f4c81;
+    color:#fff; font-size:13px; margin:8px 6px 0 0; }
+  .btn.ghost { background:#fff; color:#0f4c81; border:1px solid #b8c5d4; }
+  .foot { text-align:center; color:#9ca3af; font-size:12px; padding:30px 0 50px; }
+
+  @media (max-width:760px) {
+    .top { padding:11px 12px; }
+    .screen { margin:14px 10px; }
+    .screen .bd { padding:14px; }
+    .msg .body { font-size:12.5px; }
+    table { display:block; overflow-x:auto; white-space:nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">OCR 工作台</div>
+  <div class="tabs" id="tabs">
+    <span class="tab on" data-t="1">① 对话识别</span>
+    <span class="tab" data-t="2">② 执行过程</span>
+    <span class="tab" data-t="3">③ 结果+质检</span>
+    <span class="tab" data-t="4">④ 引擎选择</span>
+    <span class="tab" data-t="5">⑤ 设置</span>
+  </div>
+</div>
+
+<!-- 屏 1 -->
+<div class="screen" data-s="1">
+  <div class="hd"><span>对话识别 · 主界面</span><span>贴图/拖图/说话</span></div>
+  <div class="bd">
+    <div class="chat">
+      <div class="msg user"><div class="who">我</div><div class="body">
+        <div class="imgbox"><div class="im">发票1</div><div class="im">发票2</div><div class="im">发票3</div><div class="im">…×20</div></div>
+        把这批发票识别出来，我要<b>金额和日期</b>
+      </div></div>
+      <div class="msg bot"><div class="who">AI</div><div class="body">
+        收到 20 张发票。<b>场景判断</b>：票据/关键字段 → 我用 <b>PaddleOCR</b>（实测发票字段准确率最高）。
+        <div class="tool">🔧 agent.run(engine="paddleocr", mode="invoice-fields") → 20 张完成</div>
+        质检：19 张通过，第 14 张模糊已自动换 <b>GLM-OCR</b> 重试成功。
+        <b>输出</b>：20 条记录整理成 Excel（金额/日期/发票号），要核对低置信度的 3 条吗？
+      </div></div>
+    </div>
+    <div class="inputbar">
+      <div class="in">贴图、拖文件，或直接说要做什么…</div>
+      <div class="send">发送</div>
+    </div>
+    <p class="muted" style="margin-top:10px">原型示意 · 实际可点击交互在开发版</p>
+  </div>
+</div>
+
+<!-- 屏 2 -->
+<div class="screen" data-s="2" style="display:none">
+  <div class="hd"><span>执行过程 · Agent 状态</span><span>任务 #20261202-001</span></div>
+  <div class="bd">
+    <div class="step"><div class="n">1</div><div class="t"><b>意图识别</b>：批量识别 + 字段抽取（金额/日期）</div></div>
+    <div class="step"><div class="n">2</div><div class="t"><b>场景判断</b>：票据（20 张，含 2 张翻拍/模糊）</div></div>
+    <div class="step"><div class="n">3</div><div class="t"><b>引擎选择</b>：PaddleOCR（发票字段实测最准）+ GLM-OCR 兜底</div></div>
+    <div class="step"><div class="n">4</div><div class="t"><b>执行中</b>… 14/20 完成（剩余约 40 秒）</div></div>
+    <table>
+      <tr><th>#</th><th>图片</th><th>引擎</th><th>置信度</th><th>状态</th></tr>
+      <tr><td>1</td><td>invoice_01.jpg</td><td>PaddleOCR</td><td>96%</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>2</td><td>invoice_02.jpg</td><td>PaddleOCR</td><td>94%</td><td class="ok">✓ 通过</td></tr>
+      <tr><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td></tr>
+      <tr><td>14</td><td>invoice_14.jpg</td><td><b>GLM-OCR</b>（重试）</td><td>88%</td><td class="warn">⚠ 重试后通过</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- 屏 3 -->
+<div class="screen" data-s="3" style="display:none">
+  <div class="hd"><span>结果 + 质检报告</span><span>20 条记录</span></div>
+  <div class="bd">
+    <div class="qc pass"><b>✓ 质检通过 17 条</b>（平均置信度 94%，可直接用）</div>
+    <div class="qc retry"><b>⚠ 重试后通过 1 条</b>（第 14 张：原图模糊 → GLM-OCR 重试成功）</div>
+    <div class="qc fail"><b>✗ 低置信 3 条，建议人工核对</b>：
+      第 7 张金额 ￥1,2?0.00（折痕）、第 11 张日期 2026-1?-05、第 18 张发票号尾号模糊</div>
+    <table>
+      <tr><th>发票号</th><th>金额</th><th>日期</th><th>置信度</th></tr>
+      <tr><td>04412301</td><td>￥1,280.00</td><td>2026-11-05</td><td>97%</td></tr>
+      <tr><td>04412302</td><td>￥890.50</td><td>2026-11-08</td><td>95%</td></tr>
+      <tr><td>04412307</td><td>￥1,2<span class="bad">?0</span>.00</td><td>2026-11-12</td><td class="warn">72%</td></tr>
+    </table>
+    <div class="btn">导出 Excel</div><div class="btn ghost">只看低置信</div><div class="btn ghost">重新识别全部</div>
+  </div>
+</div>
+
+<!-- 屏 4 -->
+<div class="screen" data-s="4" style="display:none">
+  <div class="hd"><span>引擎选择 · 内置决策站</span><span>实测数据支撑</span></div>
+  <div class="bd">
+    <p style="font-size:13.5px">你也可以手动选引擎，或问我「<b>哪个引擎好用</b>」：</p>
+    <table>
+      <tr><th>场景</th><th>推荐引擎</th><th>实测依据</th></tr>
+      <tr><td>文档/书籍</td><td>PaddleOCR / GOT-OCR</td><td>复杂版面字错率最低</td></tr>
+      <tr><td>表格/论文</td><td>PaddleOCR-VL</td><td>表格结构保持好</td></tr>
+      <tr><td>票据/发票</td><td>PaddleOCR</td><td>字段准确率最高</td></tr>
+      <tr><td>手写</td><td>GOT-OCR</td><td>手写识别强</td></tr>
+      <tr><td>批量跑量</td><td>SimdPaddleOCR / RapidOCRLite</td><td>速度 2.7-2.8s/张</td></tr>
+      <tr><td>泰语/小语种</td><td>GOT-OCR</td><td>小语种支持</td></tr>
+    </table>
+    <div class="btn ghost">看完整榜单（决策站）</div>
+    <p class="muted" style="margin-top:10px">数据出处：ep11-14 逐张实测（462 样本）· 口径 cer-v1 · 不黑盒可溯源</p>
+  </div>
+</div>
+
+<!-- 屏 5 -->
+<div class="screen" data-s="5" style="display:none">
+  <div class="hd"><span>设置</span><span>隐私优先</span></div>
+  <div class="bd">
+    <table>
+      <tr><th>项</th><th>说明</th></tr>
+      <tr><td><b>离线模式</b></td><td class="ok">✓ 已开启（识别全部本地，图片不上传）</td></tr>
+      <tr><td>Agent 内核</td><td>规则引擎（默认）· 本地 LLM（Ollama，可选）</td></tr>
+      <tr><td>引擎管理</td><td>PaddleOCR ✓ 已装 · RapidOCR · GLM-OCR（按需装）</td></tr>
+      <tr><td>质检规则</td><td>置信度阈值 85%（可调）· 自动重试 2 次</td></tr>
+      <tr><td>输出格式</td><td>文本 / Markdown / Excel</td></tr>
+      <tr><td>工作目录</td><td>D:/ocr-workspace/（任务记录+输出）</td></tr>
+    </table>
+    <div class="btn">导出全部任务记录</div><div class="btn ghost">清空历史</div>
+  </div>
+</div>
+
+<div class="foot">AI 积木师 · OCR 工作台交互原型 v0.1 · 共 5 屏 · 2026-12-02</div>
+
+<script>
+document.getElementById('tabs').addEventListener('click', e => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  e.target.classList.add('on');
+  const t = e.target.dataset.t;
+  document.querySelectorAll('.screen').forEach(s => {
+    s.style.display = s.dataset.s === t ? '' : 'none';
+  });
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+</script>
+</body>
+</html>

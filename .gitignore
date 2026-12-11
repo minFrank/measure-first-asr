@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.idea/
+web/node_modules/
+web/dist/
+# 数据不进平台仓（实测仓 measure-first-asr-evals，scripts/sync_data.py 一键拉取）
+data/
+kb/
+audio/
+cells/
+scripts/_*.py
+asr-bench/*/scripts/_*.py
+asr-bench/*/render.html
+asr-bench/*/render-err.txt
+asr-bench/*/preview.html

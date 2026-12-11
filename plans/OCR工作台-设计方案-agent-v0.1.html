@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCR 工作台 · 设计方案（Agent 交互）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1100px 550px at 15% -10%, rgba(56,189,248,.12), transparent 60%),
+      radial-gradient(900px 480px at 88% 8%, rgba(99,102,241,.10), transparent 55%),
+      #070b16; color:#e2e8f0; min-height:100vh;
+  }
+  .wrap { max-width:960px; margin:0 auto; padding:36px 18px 80px; }
+  .hero { text-align:center; padding:26px 0 30px; }
+  .hero .pill { display:inline-block; font-size:12px; letter-spacing:2.5px; color:#7dd3fc;
+    border:1px solid rgba(56,189,248,.35); border-radius:999px; padding:5px 16px; background:rgba(56,189,248,.08); }
+  .hero h1 { font-size:30px; font-weight:800; line-height:1.35; margin:16px 0 10px;
+    background:linear-gradient(135deg,#e0f2fe,#7dd3fc 50%,#818cf8);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { color:#94a3b8; font-size:15px; }
+  .card { border-radius:18px; margin:24px 0; padding:22px 22px 24px;
+    background:linear-gradient(160deg, rgba(30,41,59,.55), rgba(15,23,42,.66));
+    border:1px solid rgba(148,163,184,.16); box-shadow:0 16px 44px rgba(2,6,23,.45);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  .card h2 { font-size:19px; margin-bottom:12px;
+    background:linear-gradient(90deg,#7dd3fc,#a5b4fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .card h3 { font-size:15px; color:#7dd3fc; margin:16px 0 8px; }
+  p, li { font-size:14px; color:#cbd5e1; line-height:1.9; }
+  ul, ol { padding-left:22px; margin:8px 0; }
+  table { width:100%; border-collapse:separate; border-spacing:0; margin:12px 0; font-size:13px; }
+  th { color:#7dd3fc; font-weight:600; text-align:left; padding:10px 11px;
+    background:rgba(56,189,248,.08); border-bottom:1px solid rgba(56,189,248,.22); }
+  td { padding:10px 11px; color:#cbd5e1; border-bottom:1px solid rgba(148,163,184,.10); vertical-align:top; }
+  td b { color:#e0f2fe; }
+  .yes { color:#34d399; font-weight:700; }
+  .no { color:#f87171; }
+  .part { color:#fbbf24; }
+  .muted { color:#64748b; font-size:12px; margin-top:6px; }
+
+  .flow { display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; margin:14px 0; }
+  .flow .step { flex:1; min-width:160px; border-radius:12px; padding:14px 14px 12px;
+    background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.2); }
+  .flow .step .t { font-size:12px; color:#7dd3fc; letter-spacing:1px; margin-bottom:6px; }
+  .flow .step .d { font-size:12.5px; color:#cbd5e1; line-height:1.75; }
+  .flow .arrow { display:flex; align-items:center; color:#38bdf8; font-size:20px; }
+
+  .chat { border-radius:14px; padding:16px 18px; margin:12px 0;
+    background:rgba(15,23,42,.55); border:1px solid rgba(148,163,184,.14); }
+  .msg { margin:10px 0; display:flex; gap:10px; }
+  .msg .who { width:34px; height:34px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+  .msg.user .who { background:rgba(56,189,248,.2); color:#7dd3fc; }
+  .msg.bot .who { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; }
+  .msg .body { flex:1; font-size:13.5px; line-height:1.9; color:#cbd5e1;
+    background:rgba(30,41,59,.4); border-radius:11px; padding:11px 14px; }
+  .msg.user .body { background:rgba(56,189,248,.1); }
+  .msg .body b { color:#7dd3fc; }
+  .tool-call { font-family:Consolas,monospace; font-size:11.5px; color:#94a3b8;
+    background:rgba(2,6,23,.5); border-radius:8px; padding:7px 11px; margin:6px 0;
+    border-left:3px solid #38bdf8; }
+
+  .spec { border:1px dashed rgba(148,163,184,.3); border-radius:11px; padding:13px 15px; margin:10px 0; font-size:13px; }
+  .spec b { color:#7dd3fc; }
+  .foot { text-align:center; color:#475569; font-size:12px; margin-top:50px; }
+
+  @media (max-width:760px) {
+    .wrap { padding:18px 12px 60px; }
+    .hero h1 { font-size:21px; }
+    .card { padding:16px 13px; border-radius:14px; }
+    table { display:block; overflow-x:auto; white-space:nowrap; }
+    .flow .step { min-width:100%; }
+    .flow .arrow { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="pill">OCR 工作台 · 设计方案 v0.1（评审稿）</div>
+    <h1>Agent 式 OCR 工作台<br>说一句话，帮你把图变字</h1>
+    <p>不是按钮工具，是「会帮你选引擎、会质检、会重试」的 OCR 助手</p>
+  </div>
+
+  <!-- 一、定位 -->
+  <div class="card">
+    <h2>一、定位与业界对比</h2>
+    <h3>核心差异：Agent 交互 vs 传统工具 UI</h3>
+    <table>
+      <tr><th>维度</th><th>Umi-OCR（业界最佳，45k star）</th><th>PaddleOCR（官方库）</th><th>本工作台（Agent 式）</th></tr>
+      <tr><td>交互方式</td><td>按钮/菜单/设置（人驱动）</td><td>命令行/代码</td><td><b>自然语言对话 + 智能流程</b></td></tr>
+      <tr><td>引擎选择</td><td class="no">固定内置（Paddle/Rapid）</td><td class="no">单引擎</td><td class="yes">按场景自动推荐（实测数据）</td></tr>
+      <tr><td>质量检查</td><td class="no">无</td><td class="no">无</td><td class="yes">自动质检 + 低质自动重试</td></tr>
+      <tr><td>失败处理</td><td class="no">报错结束</td><td class="no">报错</td><td class="yes">Agent 自动换引擎/重试/解释</td></tr>
+      <tr><td>批量智能</td><td class="part">批量但无调度</td><td class="no">脚本自己写</td><td class="yes">智能分组（按版面分引擎）</td></tr>
+      <tr><td>输出理解</td><td class="no">纯文本</td><td class="no">纯文本</td><td class="yes">结构化（表格转 Excel/发票转字段）</td></tr>
+      <tr><td>选型决策</td><td class="no">无</td><td class="no">无</td><td class="yes">内置决策站（哪个引擎适合你）</td></tr>
+      <tr><td>部署</td><td>Windows/Linux 桌面</td><td>Python 库</td><td>桌面（Tauri）+ 可离线</td></tr>
+    </table>
+    <div class="spec"><b>一句话</b>：Umi 是「好用的按钮工具」，我们是「会思考的 OCR 助手」——<b>不拼功能拼智能</b>（它有 3 年功能积累，我们用 Agent 换维度竞争）。</div>
+  </div>
+
+  <!-- 二、Agent 交互 -->
+  <div class="card">
+    <h2>一·补、国际竞争格局（2026 实搜）</h2>
+    <p>OCR 工具分四类，我们的位置在三角空隙：</p>
+    <table>
+      <tr><th>类别</th><th>代表</th><th>特点</th><th>价格</th></tr>
+      <tr><td><b>桌面应用</b></td><td>ABBYY FineReader · Adobe Acrobat · Readiris</td><td>功能全、成熟</td><td>Adobe $240-300/年 · ABBYY $99/年 · Readiris $99 买断</td></tr>
+      <tr><td><b>云 API</b></td><td>Google Document AI · AWS Textract · Azure · Mistral OCR</td><td>开发者集成、按量付费</td><td>$1.5-50/千页</td></tr>
+      <tr><td><b>企业 IDP</b></td><td>Docsumo · ABBYY Vantage · Hyperscience · Rossum</td><td>「<b>Agentic document automation</b>」已是热词（自动抽取+人工复核+流转）</td><td>Rossum $18,000/年起，To B</td></tr>
+      <tr><td><b>多模态 AI 助手</b></td><td>ChatGPT / Claude / Gemini 贴图识字</td><td>对话式 OCR（agent 消费级形态）</td><td>订阅制 + 隐私顾虑（图要上传）</td></tr>
+    </table>
+    <div class="spec"><b>三个空隙（= 我们的位置）</b>：①企业 IDP 有 agent 概念但<b>贵且 To B</b>（万$级）②AI 助手对话式但<b>不隐私</b>（图上传云端）且按订阅收费 ③桌面工具便宜但<b>不智能</b>（Umi/ABBYY 都是传统 UI）——<b>「免费 + 离线 + Agent 式」的 To C/小团队工具，国际上没有</b>。</div>
+    <div class="spec"><b>诚实的对手</b>：多模态 AI 助手（ChatGPT 等）是 agent 模式的真对手，它们免费额度够轻度用——我们的对抗点：<b>离线隐私</b>（截图不上云）+ <b>批量省钱</b>（不限次）+ <b>OCR 专业深度</b>（质检/引擎推荐，通用 AI 助手不做）。</div>
+  </div>
+
+<div class="card">
+    <h2>二、Agent 交互模式（核心创新）</h2>
+    <h3>交互流程</h3>
+    <div class="flow">
+      <div class="step"><div class="t">① 用户说</div><div class="d">自然语言/贴图<br>「这批发票识别成表格」</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">② Agent 理解</div><div class="d">识别意图<br>选引擎（发票→PaddleOCR）</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">③ 执行</div><div class="d">跑 OCR<br>自动质检</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">④ 交付</div><div class="d">结构化输出<br>（Excel）+ 质检报告</div></div>
+    </div>
+    <h3>对话示意</h3>
+    <div class="chat">
+      <div class="msg user"><div class="who">我</div><div class="body">（贴 20 张发票图）把这些识别出来，我要金额和日期</div></div>
+      <div class="msg bot"><div class="who">AI</div><div class="body">
+        收到 20 张发票。<b>场景判断</b>：票据/关键字段 → 我用 <b>PaddleOCR</b>（实测发票字段准确率最高）。
+        <div class="tool-call">🔧 agent.run(ocr, engine="paddleocr", mode="invoice-fields") → 20 张完成，质检 19 张通过</div>
+        第 14 张图片模糊（分辨率过低），已自动换 <b>GLM-OCR</b> 重试成功。
+        <b>输出</b>：20 条记录已整理成 Excel（金额/日期/发票号三列），要我核对低置信度的 3 条吗？
+      </div></div>
+      <div class="msg user"><div class="who">我</div><div class="body">好，只看低置信的</div></div>
+      <div class="msg bot"><div class="who">AI</div><div class="body">
+        这 3 条金额置信度低于 85%（图片有折痕）：<br>
+        · 第 7 张：￥1,2?0.00（可能是 1,280 或 1,230）<br>
+        · 第 11 张：日期 2026-1?-05<br>
+        · 第 18 张：发票号尾号模糊<br>
+        <b>建议</b>：这 3 张原图有折痕，人工确认更稳。其余 17 张可直接用。
+      </div></div>
+    </div>
+    <div class="spec"><b>Agent 的三个「会」</b>：①<b>会选</b>（按场景+实测数据自动选引擎）②<b>会检</b>（质检不过自动重试/换引擎）③<b>会解释</b>（说清为什么错、怎么修）——Umi 的按钮做不到这三件。</div>
+  </div>
+
+  <!-- 三、功能范围 -->
+  <div class="card">
+    <h2>三、功能范围（MVP vs 二波）</h2>
+    <table>
+      <tr><th>功能</th><th>MVP（先做）</th><th>二波</th></tr>
+      <tr><td>对话式识别</td><td class="yes">贴图/拖图 → 自然语言任务</td><td>多轮对话精修</td></tr>
+      <tr><td>智能选引擎</td><td class="yes">按场景+实测数据推荐</td><td>用户偏好学习</td></tr>
+      <tr><td>质检重试</td><td class="yes">低质自动换引擎重试</td><td>自定义质检规则</td></tr>
+      <tr><td>结构化输出</td><td class="yes">表格→Excel、发票→字段、纯文本</td><td>更多模板（简历/合同）</td></tr>
+      <tr><td>基础识别</td><td class="yes">单图/批量（复用引擎封装）</td><td>PDF/扫描件</td></tr>
+      <tr><td>选型决策</td><td class="yes">内置决策站（场景向导）</td><td>在线对比</td></tr>
+      <tr><td>截图/水印</td><td class="no">不做（Umi 强项，不硬拼）</td><td>看反馈</td></tr>
+    </table>
+    <div class="spec"><b>MVP 边界</b>：只做「Agent 智能」这条主线，<b>不追 Umi 的全功能</b>（截图/批量/PDF 是它 3 年积累，硬拼是死路）——差异化在「会思考」不在「功能全」。</div>
+  </div>
+
+  <!-- 四、技术选型 -->
+  <div class="card">
+    <h2>四、技术选型（全免费开源）</h2>
+    <table>
+      <tr><th>层</th><th>选型</th><th>理由</th></tr>
+      <tr><td>Agent 内核</td><td>本地 LLM（Ollama）或轻量规则引擎</td><td>离线可用、隐私（截图不上传）；简单任务用规则，复杂用 LLM</td></tr>
+      <tr><td>OCR 引擎</td><td>PaddleOCR / RapidOCR / GLM-OCR 封装</td><td>复用评测数据推荐，不自研引擎</td></tr>
+      <tr><td>桌面壳</td><td>Tauri（Rust，轻量）或 pywebview</td><td>开源免费、包体小、跨平台</td></tr>
+      <tr><td>前端</td><td>复用决策站前端（Vue/HTML）</td><td>一套代码，对话式 UI</td></tr>
+      <tr><td>质检</td><td>置信度 + 版面校验 + ASR 回验思路</td><td>复用 measure-first 质检思路</td></tr>
+    </table>
+  </div>
+
+  <!-- 五、里程碑 -->
+  <div class="card">
+    <h2>四·补、多端策略（定案）</h2>
+    <table>
+      <tr><th>端</th><th>定位</th><th>Agent</th><th>阶段</th></tr>
+      <tr><td>桌面（Tauri）</td><td>全功能工作台</td><td>规则 + 本地 LLM</td><td>MVP</td></tr>
+      <tr><td>手机（Tauri 2.0 / PWA）</td><td><b>拍照识别专用</b>（不镜像全功能）</td><td>规则引擎（无 LLM）</td><td>二波</td></tr>
+    </table>
+    <div class="spec"><b>为什么手机只做拍照</b>：拍照识别是天然高频场景（拍发票/拍纸质资料）——手机是用户量最大的入口，但<b>不摊大饼</b>（不做全功能镜像，聚焦拍照场景做透）；手机不跑 LLM（省资源），规则引擎足够。</div>
+  </div>
+
+<div class="card">
+    <h2>五、里程碑（评审通过后）</h2>
+    <table>
+      <tr><th>阶段</th><th>产出</th></tr>
+      <tr><td>M1（2 周）</td><td>Agent 对话原型（贴图→识别→结构化输出）</td></tr>
+      <tr><td>M2（2 周）</td><td>智能选引擎 + 质检重试接上</td></tr>
+      <tr><td>M3（2 周）</td><td>Tauri 打包 + 决策站内置 + 发布</td></tr>
+    </table>
+  </div>
+
+  <div class="foot">AI 积木师 · 先实测，再理论 · OCR 工作台设计方案 v0.1 · 评审稿 2026-12-02</div>
+</div>
+</body>
+</html>

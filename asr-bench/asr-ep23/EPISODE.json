@@ -1,0 +1,76 @@
+{
+  "episode": "asr-ep23",
+  "title": "ASR 中英双语基准 · 定盘期",
+  "recorded": "2026-12-10",
+  "note": "版本/权重/解码/硬件溯源。数字以 cells/summary.json 为准，本文件记录跑测环境。",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 5700G (8核16线程)",
+    "ram_gb": 27.9,
+    "cuda": false,
+    "note": "纯 CPU 跑测（torch.cuda.is_available()=False）；RTF 为 CPU 实时因子"
+  },
+  "runtime": {
+    "python_venv": "D:/work/measure-first-asr/.venv",
+    "target_sr": 16000,
+    "decode": "temperature=0；beam=5(faster-whisper)；batch_size=1；greedy-CTC(MMS)；语种强制"
+  },
+  "engines": [
+    {
+      "name": "paraformer",
+      "family": "FunASR / CTC-Attention",
+      "toolkit": "funasr 1.4.29",
+      "model_id": "paraformer-zh",
+      "lang_scope": "zh 为主（本期英文为跨语种压力测试）",
+      "license": "ModelScope Apache-2.0",
+      "note": "本期以 paraformer-zh 跑双语；英文低分含『中文模型跑英文』因素，勿当纯英文引擎水平"
+    },
+    {
+      "name": "sensevoice",
+      "family": "FunASR / SenseVoice",
+      "toolkit": "funasr 1.4.29",
+      "model_id": "iic/SenseVoiceSmall",
+      "lang_scope": "中+英",
+      "license": "Apache-2.0",
+      "note": "输出含 <|zh|><|NEUTRAL|> 等标记，判分前剥除"
+    },
+    {
+      "name": "faster-whisper",
+      "label": "whisper large-v3",
+      "family": "Whisper / Transformer seq2seq（CTranslate2 加速）",
+      "toolkit": "faster-whisper 1.2.1（已打 1 行补丁：去掉 av.open 的 metadata_errors 参数以兼容 PyAV 19.0.2）",
+      "model_id": "large-v3",
+      "compute_type": "int8",
+      "lang_scope": "中+英",
+      "license": "MIT (weights)",
+      "note": "业界参照锚"
+    },
+    {
+      "name": "whisper-turbo",
+      "family": "Whisper / Transformer（CTranslate2 加速）",
+      "toolkit": "faster-whisper 1.2.1",
+      "model_id": "turbo",
+      "compute_type": "int8",
+      "lang_scope": "中+英",
+      "license": "MIT (weights)",
+      "note": "large-v3 的轻量对照（速度/精度权衡）"
+    },
+    {
+      "name": "mms",
+      "family": "Meta MMS / Wav2Vec2 CTC",
+      "toolkit": "transformers 5.27.0",
+      "model_id": "facebook/mms-1b-all",
+      "lang_scope": "中+英（按语种加载 adapter：cmn-script_simplified / eng）",
+      "license": "CC-BY-NC 4.0（非商用，评测用途）",
+      "note": "多语种，CTC 贪心解码"
+    }
+  ],
+  "deps": {
+    "faster-whisper": "1.2.1",
+    "funasr": "1.4.29",
+    "transformers": "5.27.0",
+    "torch": "2.15.0",
+    "torchaudio": "2.11.1",
+    "soundfile": "0.14.0",
+    "librosa": "1.0.1"
+  }
+}
