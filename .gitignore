@@ -13,4 +13,5 @@ scripts/_*.py
 asr-bench/*/scripts/_*.py
 asr-bench/*/render.html
 asr-bench/*/render-err.txt
-asr-bench/*/preview.html
+asr-bench/*/preview.html
+asr-bench/*/render-check.html
